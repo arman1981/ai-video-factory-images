@@ -9,7 +9,8 @@ LABEL org.opencontainers.image.title="ai-video-factory-comfyui-video" \
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     HF_XET_HIGH_PERFORMANCE=1 \
-    COMFY_DIR=/opt/ComfyUI
+    COMFY_DIR=/opt/ComfyUI \
+    LD_LIBRARY_PATH="/usr/local/cuda/lib64:/usr/local/lib/python3.12/dist-packages/nvidia/cuda_runtime/lib:${LD_LIBRARY_PATH}"
 
 RUN apt-get update -qq && \
     apt-get install -y -qq --no-install-recommends \
@@ -20,14 +21,17 @@ RUN git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git ${COMFY_DI
     git clone --depth 1 https://github.com/balazik/ComfyUI-PuLID-Flux.git ${COMFY_DIR}/custom_nodes/ComfyUI-PuLID-Flux
 
 COPY requirements.txt /tmp/comfy_factory_requirements.txt
-RUN pip install --no-cache-dir --break-system-packages -q -r ${COMFY_DIR}/requirements.txt && \
+RUN grep -viE '^(torch|torchvision|torchaudio)([><=!~]|$)' ${COMFY_DIR}/requirements.txt > /tmp/comfy_reqs_notorch.txt && \
+    pip install --no-cache-dir --break-system-packages -q -r /tmp/comfy_reqs_notorch.txt && \
     pip install --no-cache-dir --break-system-packages -q -r /tmp/comfy_factory_requirements.txt && \
-    rm -f /tmp/comfy_factory_requirements.txt
+    rm -f /tmp/comfy_reqs_notorch.txt /tmp/comfy_factory_requirements.txt && \
+    python -c "import glob, pathlib; libs=sorted(set(str(pathlib.Path(p).parent) for p in glob.glob('/usr/local/lib/python*/dist-packages/nvidia/*/lib/*.so*', recursive=True))); pathlib.Path('/etc/ld.so.conf.d/nvidia_pip.conf').write_text('\n'.join(libs)+'\n')" && \
+    ldconfig || true
 
 # Point ComfyUI automatically to persistent Network Volume /workspace/models/ComfyUI/models
 RUN printf "factory_volume:\n  base_path: /workspace/models/ComfyUI/\n  checkpoints: models/checkpoints\n  clip: models/clip\n  clip_vision: models/clip_vision\n  text_encoders: models/text_encoders\n  diffusion_models: models/diffusion_models\n  unet: models/unet\n  loras: models/loras\n  vae: models/vae\n  pulid: models/pulid\n  upscale_models: models/upscale_models\n  latent_upscale_models: models/latent_upscale_models\n  insightface: models/insightface\n  facexlib: models/facexlib\n" > ${COMFY_DIR}/extra_model_paths.yaml
 
-RUN python -c "import torch, torchaudio, cv2, insightface, onnxruntime, facenet_pytorch, timm, ftfy; print('COMFY_VIDEO_IMAGE_OK', torch.__version__)"
+RUN python -c "import torch, cv2, insightface, onnxruntime, facenet_pytorch, timm, ftfy; print('COMFY_VIDEO_IMAGE_OK', torch.__version__)"
 
 EXPOSE 8188 22
 WORKDIR /workspace
