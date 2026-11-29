@@ -26,6 +26,7 @@ RUN pip install --no-cache-dir -q --force-reinstall torch==2.8.0 torchvision==0.
     grep -viE '^(torch|torchvision|torchaudio)([><=!~]|$)' ${COMFY_DIR}/requirements.txt > /tmp/comfy_reqs_notorch.txt && \
     pip install --no-cache-dir -q -c /tmp/torch_constraints.txt -r /tmp/comfy_reqs_notorch.txt && \
     pip install --no-cache-dir -q -c /tmp/torch_constraints.txt -r /tmp/comfy_factory_requirements.txt && \
+    pip install --no-cache-dir -q --no-deps facenet-pytorch>=2.6.0 && \
     rm -f /tmp/comfy_reqs_notorch.txt /tmp/comfy_factory_requirements.txt /tmp/torch_constraints.txt
 
 # Point ComfyUI automatically to persistent Network Volume /workspace/models/ComfyUI/models
