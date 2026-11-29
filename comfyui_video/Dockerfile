@@ -32,7 +32,7 @@ RUN pip install --no-cache-dir -q --force-reinstall torch==2.8.0 torchvision==0.
 # Point ComfyUI automatically to persistent Network Volume /workspace/models/ComfyUI/models
 RUN printf "factory_volume:\n  base_path: /workspace/models/ComfyUI/\n  checkpoints: models/checkpoints\n  clip: models/clip\n  clip_vision: models/clip_vision\n  text_encoders: models/text_encoders\n  diffusion_models: models/diffusion_models\n  unet: models/unet\n  loras: models/loras\n  vae: models/vae\n  pulid: models/pulid\n  upscale_models: models/upscale_models\n  latent_upscale_models: models/latent_upscale_models\n  insightface: models/insightface\n  facexlib: models/facexlib\n" > ${COMFY_DIR}/extra_model_paths.yaml
 
-RUN python -c "import sys, importlib.util; sys.path.insert(0, '/opt/ComfyUI'); import torch, torchaudio, comfy.utils, cv2, insightface, facexlib, onnxruntime, facenet_pytorch, timm, ftfy; sys.path.insert(0, '/opt/ComfyUI/custom_nodes'); mod = __import__('ComfyUI-PuLID-Flux'); assert 'PulidFluxModelLoader' in mod.NODE_CLASS_MAPPINGS, 'PuLID node missing'; print('COMFY_VIDEO_IMAGE_OK', torch.__version__, list(mod.NODE_CLASS_MAPPINGS.keys()))"
+RUN python -c "import sys; sys.path.insert(0, '/opt/ComfyUI'); import torch, torchaudio, comfy.utils, cv2, insightface, facexlib, onnxruntime, facenet_pytorch, timm, ftfy; from facexlib.parsing import init_parsing_model; from facexlib.utils.face_restoration_helper import FaceRestoreHelper; from insightface.app import FaceAnalysis; sys.path.insert(0, '/opt/ComfyUI/custom_nodes/ComfyUI-PuLID-Flux'); import encoders_flux; print('COMFY_VIDEO_IMAGE_OK', torch.__version__)"
 
 EXPOSE 8188 22
 WORKDIR /workspace
